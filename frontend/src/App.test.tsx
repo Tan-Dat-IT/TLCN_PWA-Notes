@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db, type Note } from './db/database'
+import { useAuth } from './hooks/useAuth'
 import App from './App'
 
-vi.mock('./hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1, username: 'ui-test', displayName: 'Người kiểm thử' }, isAuthenticated: true, logout: vi.fn() }) }))
+vi.mock('./hooks/useAuth', () => ({ useAuth: vi.fn() }))
 vi.mock('./hooks/useSync', () => ({ useSync: () => ({ isOnline: true, status: 'synced', errorMessage: '', syncNow: vi.fn() }) }))
 vi.mock('./db/push', async importOriginal => ({ ...await importOriginal<typeof import('./db/push')>(), restoreReminderSubscription: vi.fn() }))
 vi.mock('./components/ActivityChart', () => ({ default: () => <div>Biểu đồ hoạt động</div> }))
@@ -23,6 +24,7 @@ async function generateAi() {
   return await screen.findByLabelText('Tiêu đề')
 }
 beforeEach(async () => {
+  vi.mocked(useAuth).mockReturnValue({ user: { id: 1, username: 'ui-test', displayName: 'Người kiểm thử' }, isAuthenticated: true, logout: vi.fn() })
   await db.notes.clear()
   window.history.replaceState(null, '', '/#/dashboard')
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
@@ -32,6 +34,26 @@ beforeEach(async () => {
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('workspace navigation and AI confirmation', () => {
+  it('keeps login and dashboard URLs in sync with the visible authentication screen', async () => {
+    const logout = vi.fn()
+    vi.mocked(useAuth).mockReturnValue({ user: null, isAuthenticated: false, logout })
+    const { rerender } = render(<App />)
+    await waitFor(() => expect(window.location.hash).toBe('#/login'))
+    expect(screen.getByRole('heading', { name: 'Đăng nhập' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Tổng quan' })).toBeNull()
+
+    vi.mocked(useAuth).mockReturnValue({ user: { id: 1, username: 'ui-test' }, isAuthenticated: true, logout })
+    rerender(<App />)
+    await waitFor(() => expect(window.location.hash).toBe('#/dashboard'))
+    expect(screen.getByRole('heading', { name: 'Tổng quan' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Đăng nhập' })).toBeNull()
+
+    vi.mocked(useAuth).mockReturnValue({ user: null, isAuthenticated: false, logout })
+    rerender(<App />)
+    await waitFor(() => expect(window.location.hash).toBe('#/login'))
+    expect(screen.getByRole('heading', { name: 'Đăng nhập' })).toBeTruthy()
+  })
+
   it('opens planning as a page, supports refresh and returns with browser Back', async () => {
     const { unmount } = render(<App />)
     const tools = within(document.querySelector('aside')!)
