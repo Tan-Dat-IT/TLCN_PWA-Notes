@@ -48,7 +48,8 @@ function getResetTokenFromUrl(): string | null {
 export default function App() {
   const [resetToken, setResetToken] = useState<string | null>(getResetTokenFromUrl)
   const [filterTag, setFilterTag] = useState<string | null>(null)
-  const { page, deadline, navigate } = useWorkspaceRoute()
+  const { user, isAuthenticated, logout } = useAuth()
+  const { page, deadline, navigate } = useWorkspaceRoute(isAuthenticated)
   const view: NoteView = page === 'trash' ? 'trash' : page === 'pending' ? 'pending' : page === 'conflicts' ? 'conflict' : 'active'
   const contentType: NoteKindFilter = page === 'tasks' ? 'task' : page === 'notes' ? 'note' : 'all'
   const [search, setSearch] = useState('')
@@ -65,7 +66,6 @@ export default function App() {
   const sidebar = useRef<HTMLElement>(null)
   const main = useRef<HTMLElement>(null)
   const pendingSearch = useRef<string | null>(null)
-  const { user, isAuthenticated, logout } = useAuth()
   const { notes, allNotes, allTags, counts, summary, now, isLoading, addNote, updateNote, moveTask, deleteNote, restoreNote, resolveConflict } = useNotes(filterTag, view, contentType)
   const { isOnline, status, errorMessage, syncNow } = useSync(isAuthenticated)
   const accountKey = user ? JSON.stringify([user.id, user.username]) : null
