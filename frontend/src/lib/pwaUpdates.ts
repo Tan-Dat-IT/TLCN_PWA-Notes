@@ -1,6 +1,8 @@
 const UPDATE_INTERVAL = 60_000
 
-// Đăng ký bằng API native để kiểm soát cả việc nhận SW mới lẫn tải lại trang.
+// Native registration tải SW mới về trạng thái waiting; browser chỉ thay cache
+// sau khi đóng hết tab/cửa sổ Notes (skipWaiting: false trong vite.config.ts).
+// Giữ chốt bảo vệ form bên dưới cho lần chuyển từ SW autoUpdate của bản cũ.
 // Chỉ thay app shell; không xóa IndexedDB hoặc hàng đợi đồng bộ công việc.
 export function registerPwaUpdates(reload = () => window.location.reload()) {
   if (!('serviceWorker' in navigator)) return () => {}
