@@ -3,13 +3,13 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // Cấu hình chính của PWA: manifest + chiến lược cache của Service Worker.
-// SW tự kích hoạt bản mới; src/lib/pwaUpdates.ts kiểm tra và tải lại giao diện
-// khi không còn form/panel đang mở. Không đăng ký SW lần thứ hai bằng script sinh sẵn.
+// SW tải sẵn bản mới và chờ đóng hết tab/cửa sổ Notes trước khi thay cache.
+// Không đăng ký SW lần thứ hai bằng script sinh sẵn của plugin.
 export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       injectRegister: false,
       includeAssets: ['favicon.svg', 'favicon.ico', 'icons/apple-touch-icon.png'],
       manifest: {
@@ -30,9 +30,9 @@ export default defineConfig({
         ]
       },
       workbox: {
-        // Đăng ký native không dùng script inject của plugin: khai báo rõ
-        // để SW mới kích hoạt và phát controllerchange cho trang đang mở.
-        skipWaiting: true,
+        // Giữ cả app shell lẫn các chunk lazy của bản cũ trong suốt phiên nhập
+        // liệu. Browser tự kích hoạt bản đã tải sau khi đóng hết client của app.
+        skipWaiting: false,
         clientsClaim: true,
         // Cache toàn bộ "app shell" (JS/CSS/HTML) theo chiến lược Cache-First
         // để app mở được ngay cả khi mất mạng hoàn toàn.
