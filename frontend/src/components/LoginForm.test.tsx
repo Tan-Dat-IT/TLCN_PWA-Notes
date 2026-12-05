@@ -61,3 +61,41 @@ describe('Tài khoản tuần 10', () => {
     expect(screen.getByRole('heading', { name: 'Đăng nhập' })).toBeTruthy()
   })
 })
+
+describe('Bàn phím trên biểu mẫu tài khoản', () => {
+  it('đưa focus về tên đăng nhập khi chuyển qua lại giữa đăng nhập và đăng ký', () => {
+    render(<LoginForm />)
+    const register = screen.getByRole('button', { name: 'Chưa có tài khoản? Đăng ký' })
+    register.focus()
+    fireEvent.click(register)
+    expect(document.activeElement).toBe(screen.getByLabelText('Tên đăng nhập'))
+
+    const login = screen.getByRole('button', { name: 'Đã có tài khoản? Đăng nhập' })
+    login.focus()
+    fireEvent.click(login)
+    expect(document.activeElement).toBe(screen.getByLabelText('Tên đăng nhập'))
+  })
+
+  it('đưa focus vào email khi quên mật khẩu và về tên đăng nhập khi quay lại', () => {
+    render(<LoginForm />)
+    const forgot = screen.getByRole('button', { name: 'Quên mật khẩu?' })
+    forgot.focus()
+    fireEvent.click(forgot)
+    expect(document.activeElement).toBe(screen.getByLabelText('Email đã đăng ký'))
+
+    const back = screen.getByRole('button', { name: 'Quay lại đăng nhập' })
+    back.focus()
+    fireEvent.click(back)
+    expect(document.activeElement).toBe(screen.getByLabelText('Tên đăng nhập'))
+  })
+
+  it('không tự lấy focus khi form được mở lần đầu', () => {
+    const opener = document.createElement('button')
+    document.body.append(opener)
+    try {
+      opener.focus()
+      render(<LoginForm />)
+      expect(document.activeElement).toBe(opener)
+    } finally { opener.remove() }
+  })
+})
