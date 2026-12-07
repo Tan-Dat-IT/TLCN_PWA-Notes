@@ -10,7 +10,10 @@ $logs = New-Item -ItemType Directory -Path (Join-Path $Root 'logs') -Force
 $env:NODE_ENV = 'production'
 $node = (Get-Command node.exe -ErrorAction Stop).Source
 $process = Start-Process -FilePath $node -ArgumentList @("--env-file=""$envFile""", 'src/server.js') `
-    -WorkingDirectory $backend -WindowStyle Hidden -Wait -PassThru `
+    -WorkingDirectory $backend -WindowStyle Hidden -PassThru `
     -RedirectStandardOutput (Join-Path $logs.FullName "$releaseId.stdout.log") `
     -RedirectStandardError (Join-Path $logs.FullName "$releaseId.stderr.log")
+@{ id = $process.Id; startTicks = [string]$process.StartTime.ToUniversalTime().Ticks } |
+    ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Root 'app-process.json') -Encoding ascii
+$process.WaitForExit()
 exit $process.ExitCode

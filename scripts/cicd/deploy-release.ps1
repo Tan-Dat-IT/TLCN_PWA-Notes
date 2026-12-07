@@ -41,10 +41,20 @@ function Stop-App {
         Stop-ScheduledTask -TaskName $TaskName
     }
     for ($attempt = 0; $attempt -lt 15; $attempt++) {
-        if ((Get-ScheduledTask -TaskName $TaskName).State -ne 'Running') { return }
+        if ((Get-ScheduledTask -TaskName $TaskName).State -ne 'Running') { break }
         Start-Sleep -Seconds 1
     }
-    throw 'Previous app did not stop.'
+    if ((Get-ScheduledTask -TaskName $TaskName).State -eq 'Running') { throw 'App task did not stop.' }
+
+    # The Task Scheduler may stop the launcher while leaving its Node process alive.
+    $processFile = Join-Path $Root 'app-process.json'
+    if (!(Test-Path -LiteralPath $processFile)) { return }
+    $owned = Get-Content -LiteralPath $processFile -Raw | ConvertFrom-Json
+    $running = Get-Process -Id $owned.id -ErrorAction SilentlyContinue
+    if ($running -and $running.Path -eq $node -and [string]$running.StartTime.ToUniversalTime().Ticks -eq $owned.startTicks) {
+        Stop-Process -InputObject $running
+        if (!$running.WaitForExit(10000)) { throw 'App process did not stop.' }
+    }
 }
 
 function Confirm-Release([string]$MarkerFile) {
