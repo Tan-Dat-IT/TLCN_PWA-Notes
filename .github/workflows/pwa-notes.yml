@@ -1,0 +1,67 @@
+name: PWA Notes CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'ops/**'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Test and build release
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Install Backend dependencies
+        working-directory: backend
+        run: npm ci --no-audit --no-fund
+      - name: Test Backend
+        working-directory: backend
+        run: npm test
+      - name: Install Frontend dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+      - name: Test Frontend
+        working-directory: frontend
+        run: npm test
+      - name: Build Frontend
+        working-directory: frontend
+        env:
+          VITE_API_URL: /api/notes
+        run: npm run build
+      - name: Package release for Windows
+        if: github.event_name != 'pull_request'
+        run: >
+          ./scripts/cicd/pack-release.ps1
+          -Revision $env:GITHUB_SHA
+          -RunId $env:GITHUB_RUN_ID
+          -RunAttempt $env:GITHUB_RUN_ATTEMPT
+          -OutputDirectory .cicd-out
+      - name: Upload release for Windows
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: pwa-notes-release-${{ github.run_attempt }}
+          path: .cicd-out/pwa-notes.zip
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0

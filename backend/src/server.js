@@ -3,7 +3,8 @@ import { createApp } from './app.js'
 import * as store from './store.js'
 import * as push from './push.js'
 import * as ai from './ai.js'
-import { access } from 'node:fs/promises'
+import { access, readFile } from 'node:fs/promises'
+import { createServer as createHttpsServer } from 'node:https'
 
 const port = Number(process.env.PORT || 4000)
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT không hợp lệ')
@@ -13,8 +14,14 @@ try {
   await store.checkDatabase()
   const serveFrontend = process.env.NODE_ENV === 'production'
   if (serveFrontend) await access(new URL('../../frontend/dist/index.html', import.meta.url))
-  const server = createApp(store, { serveFrontend }).listen(port, host, () => {
-    console.log(`Backend sẵn sàng tại http://${host}:${port}`)
+  const { TLS_CERT_FILE, TLS_KEY_FILE } = process.env
+  if (Boolean(TLS_CERT_FILE) !== Boolean(TLS_KEY_FILE)) throw new Error('Cần cấu hình cả TLS_CERT_FILE và TLS_KEY_FILE')
+  const app = createApp(store, { serveFrontend })
+  const listener = TLS_CERT_FILE
+    ? createHttpsServer({ cert: await readFile(TLS_CERT_FILE), key: await readFile(TLS_KEY_FILE) }, app)
+    : app
+  const server = listener.listen(port, host, () => {
+    console.log(`Backend sẵn sàng qua ${TLS_CERT_FILE ? 'HTTPS' : 'HTTP'}, cổng ${port}`)
   })
   // Quét nhắc việc mỗi phút (chỉ khi đã cấu hình VAPID - xem push.js).
   const stopReminders = push.isConfigured() ? push.startReminderScheduler(store, push) : () => {}

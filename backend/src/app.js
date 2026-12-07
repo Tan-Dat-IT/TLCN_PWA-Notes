@@ -27,6 +27,8 @@ export function createApp(store, {
   loginLimiterOptions, registerLimiterOptions, forgotPasswordLimiterOptions
 } = {}) {
   const app = express()
+  const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:5173,http://localhost:4173')
+    .split(',').map(origin => origin.trim()).filter(Boolean)
   app.disable('x-powered-by')
   // Chỉ tin header X-Forwarded-For khi thật sự chạy sau reverse proxy đã cấu
   // hình (mục 6 README, đặt TRUST_PROXY=true). Mặc định KHÔNG tin - nếu
