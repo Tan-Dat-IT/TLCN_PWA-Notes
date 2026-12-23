@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { resolveApiUrl, getToken, setToken, clearToken, request, SyncFailure, API_URL, API_ROOT } from './api'
+import { resolveApiUrl, fetchApi, getToken, setToken, clearToken, request, SyncFailure, API_URL, API_ROOT } from './api'
 
 describe('resolveApiUrl', () => {
   it('ưu tiên VITE_API_URL khi được cấu hình và bỏ dấu / cuối', () => {
@@ -21,6 +21,33 @@ describe('API_ROOT', () => {
   it('bỏ hậu tố /notes khỏi API_URL để dùng cho auth/ai', () => {
     expect(API_URL.endsWith('/notes')).toBe(true)
     expect(API_ROOT).toBe(API_URL.replace(/\/notes$/, ''))
+  })
+})
+
+describe('API qua ngrok', () => {
+  it('bỏ cảnh báo HTML và giữ nguyên token cùng header đồng bộ', async () => {
+    setToken('tok-demo')
+    const fetchSpy = vi.fn(async (_url: string, init: RequestInit) => {
+      const headers = new Headers(init.headers)
+      expect(headers.get('Authorization')).toBe('Bearer tok-demo')
+      expect(headers.get('X-Sync-Version')).toBe('4')
+      const bypass = headers.has('ngrok-skip-browser-warning')
+      return { ok: true, headers: { get: () => bypass ? 'application/json' : 'text/html' }, json: async () => ({ version: 4 }) }
+    })
+    vi.stubGlobal('fetch', fetchSpy)
+    await expect(request('https://demo.ngrok-free.dev/api/notes/protocol', { headers: { 'X-Sync-Version': '4' } })).resolves.toEqual({ version: 4 })
+    clearToken()
+    vi.unstubAllGlobals()
+  })
+
+  it('không thêm header ngrok khi gọi API localhost', async () => {
+    const fetchSpy = vi.fn().mockResolvedValue({})
+    vi.stubGlobal('fetch', fetchSpy)
+    const url = 'http://localhost:4000/api/notes'
+    const options = { headers: { Authorization: 'Bearer tok-demo' } }
+    await fetchApi(url, options)
+    expect(fetchSpy).toHaveBeenCalledWith(url, options)
+    vi.unstubAllGlobals()
   })
 })
 

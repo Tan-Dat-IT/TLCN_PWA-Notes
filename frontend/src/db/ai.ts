@@ -1,4 +1,4 @@
-import { API_ROOT, getToken } from './api'
+import { API_ROOT, fetchApi, getToken } from './api'
 import type { NoteInput } from './noteFields'
 
 export class AiError extends Error {}
@@ -31,7 +31,7 @@ export async function draftFromText(text: string, existingTags: string[] = [], s
   signal?.addEventListener('abort', onCancel)
   let response: Response
   try {
-    response = await fetch(`${API_ROOT}/ai/draft`, {
+    response = await fetchApi(`${API_ROOT}/ai/draft`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify({ text, existingTags }),
@@ -79,5 +79,5 @@ let lastWarmUp = 0
 export function warmUpAi(now = Date.now()) {
   if (now - lastWarmUp < WARMUP_INTERVAL_MS) return
   lastWarmUp = now
-  void fetch(`${API_ROOT}/ai/warmup`, { method: 'POST', headers: authHeaders(), cache: 'no-store' }).catch(() => { lastWarmUp = 0 })
+  void fetchApi(`${API_ROOT}/ai/warmup`, { method: 'POST', headers: authHeaders(), cache: 'no-store' }).catch(() => { lastWarmUp = 0 })
 }
