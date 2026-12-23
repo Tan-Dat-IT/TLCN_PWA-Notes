@@ -14,6 +14,16 @@ export const API_URL = resolveApiUrl(import.meta.env?.VITE_API_URL, window.locat
 // dùng chung cho các nhóm endpoint khác (auth, ai).
 export const API_ROOT = API_URL.replace(/\/notes\/?$/, '')
 
+// Ngrok miễn phí có thể trả trang cảnh báo HTML cho request từ trình duyệt
+// khi cookie xác nhận hết hạn, kể cả khi PWA vẫn mở được từ cache.
+export function fetchApi(url: string, options?: RequestInit) {
+  const { hostname } = new URL(url, window.location.href)
+  if (!/(^|\.)(ngrok-free\.(app|dev)|ngrok\.(io|app|dev))$/.test(hostname)) return fetch(url, options)
+  const headers = new Headers(options?.headers)
+  headers.set('ngrok-skip-browser-warning', 'true')
+  return fetch(url, { ...options, headers })
+}
+
 const TOKEN_KEY = 'pwa-notes-token'
 export const AUTH_CHANGE_EVENT = 'pwa-notes-auth-change'
 
@@ -44,7 +54,7 @@ export async function request(url: string, options?: RequestInit) {
   }
   const headers = { ...(options?.headers || {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) }
   try {
-    const response = await fetch(url, { ...options, headers, signal: controller.signal, cache: 'no-store' })
+    const response = await fetchApi(url, { ...options, headers, signal: controller.signal, cache: 'no-store' })
     // Response của phiên cũ không được xóa token mới khi trả 401, hoặc trả
     // dữ liệu của tài khoản trước cho caller đang dùng tài khoản mới.
     checkSession()

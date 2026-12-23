@@ -1,4 +1,4 @@
-import { API_ROOT, getToken } from './api'
+import { API_ROOT, fetchApi, getToken } from './api'
 
 export class KnowledgeError extends Error {}
 export class KnowledgeCancelled extends KnowledgeError {}
@@ -41,7 +41,7 @@ export async function askKnowledge(question: string, signal?: AbortSignal): Prom
   const token = getToken()
   let response: Response
   try {
-    response = await fetch(`${API_ROOT}/ai/knowledge/query`, {
+    response = await fetchApi(`${API_ROOT}/ai/knowledge/query`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ question, topK: 5 }),

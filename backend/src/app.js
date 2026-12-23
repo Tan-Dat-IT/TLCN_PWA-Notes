@@ -27,6 +27,8 @@ export function createApp(store, {
   loginLimiterOptions, registerLimiterOptions, forgotPasswordLimiterOptions
 } = {}) {
   const app = express()
+  const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:5173,http://localhost:4173')
+    .split(',').map(origin => origin.trim()).filter(Boolean)
   app.disable('x-powered-by')
   // Chỉ tin header X-Forwarded-For khi thật sự chạy sau reverse proxy đã cấu
   // hình (mục 6 README, đặt TRUST_PROXY=true). Mặc định KHÔNG tin - nếu
@@ -38,7 +40,7 @@ export function createApp(store, {
     res.set('Referrer-Policy', 'strict-origin-when-cross-origin')
     next()
   })
-  app.use(cors({ origin: allowedOrigins, allowedHeaders: ['Content-Type', 'X-Sync-Version', 'Authorization'] }))
+  app.use(cors({ origin: allowedOrigins, allowedHeaders: ['Content-Type', 'X-Sync-Version', 'Authorization', 'ngrok-skip-browser-warning'] }))
   app.use(express.json({ limit: '2mb' }))
   app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); next() })
 

@@ -1,4 +1,4 @@
-import { API_ROOT, getToken } from './api'
+import { API_ROOT, fetchApi, getToken } from './api'
 
 export class PlannerError extends Error {}
 export class PlannerCancelled extends PlannerError {}
@@ -113,7 +113,7 @@ export async function simulatePlan(options: PlanningOptions, signal?: AbortSigna
   const token = getToken()
   let response: Response
   try {
-    response = await fetch(`${API_ROOT}/ai/planner/simulate`, {
+    response = await fetchApi(`${API_ROOT}/ai/planner/simulate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ ...options, timezoneOffsetMinutes: new Date().getTimezoneOffset() }),

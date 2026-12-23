@@ -1,4 +1,4 @@
-import { API_ROOT, getToken, setToken, clearToken, AUTH_CHANGE_EVENT } from './api'
+import { API_ROOT, fetchApi, getToken, setToken, clearToken, AUTH_CHANGE_EVENT } from './api'
 import { clearLocalData } from './database'
 import { dropBrowserSubscription } from '../lib/pushSubscription'
 
@@ -17,7 +17,7 @@ async function apiFetch(path: string, options: RequestInit, token: string | null
   const timeout = setTimeout(() => controller.abort(), 15000)
   let response: Response
   try {
-    response = await fetch(`${API_ROOT}${path}`, {
+    response = await fetchApi(`${API_ROOT}${path}`, {
       ...options,
       headers: { ...(options.headers || {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       signal: controller.signal, cache: 'no-store'
